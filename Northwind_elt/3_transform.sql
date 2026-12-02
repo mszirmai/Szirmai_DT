@@ -117,8 +117,10 @@ CREATE TABLE IF NOT EXISTS gold.dim_employee(
     last_name VARCHAR(15) NOT NULL
 );
 
+DROP TABLE gold.fact_order;
 CREATE TABLE IF NOT EXISTS gold.fact_order(
-    order_id INT PRIMARY KEY,
+    order_detail_id INT PRIMARY KEY,
+    order_id INT,
     product_price DECIMAL(10,2) NOT NULL,
     date_id INT NOT NULL REFERENCES gold.dim_date (date_id),
     customer_id INT NOT NULL REFERENCES gold.dim_customer (customer_id),
@@ -322,5 +324,21 @@ INSERT INTO gold.dim_employee(
 )
 SELECT employee_id, first_name, last_name
 FROM silver.stg_employees;
+
+INSERT INTO gold.fact_order(
+    order_detail_id,
+    order_id,
+    product_price,
+    date_id,
+    customer_id,
+    employee_id,
+    product_id,
+    shipper_id
+)
+SELECT od.orderdetail_id AS order_detail_id, o.order_id, p.price AS product_price, TO_CHAR(o.order_date, 'YYYYMMDD')::INT AS date_id,
+o.customer_id, o.employee_id, p.product_id, o.shipper_id
+FROM silver.stg_orders o
+INNER JOIN silver.stg_orderdetails od ON o.order_id = od.order_id
+INNER JOIN silver.stg_products p ON od.product_id = p.product_id;
 
 COMMIT;
